@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Crypting Exchange — глубина обмена</title>
+  <!-- Font Awesome 6 (тонкие иконки) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* ----- Глобальные переменные и сброс ----- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #262F35;
+      color: #EAEBEB;
+      line-height: 1.3;
+      overflow-x: hidden;
+    }
+
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+
+    /* ----- Прелоадер ----- */
+    #preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #262F35;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #preloader.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .preloader-content {
+      text-align: center;
+      width: 80%;
+      max-width: 500px;
+    }
+
+    .preloader-title {
+      font-size: clamp(2.5rem, 10vw, 4.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 2rem;
+      color: #EAEBEB;
+      text-shadow: 0 0 30px rgba(201, 122, 57, 0.4);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 3px;
+      background-color: rgba(234, 235, 235, 0.15);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background-color: #C97A39;
+      border-radius: 3px;
+      box-shadow: 0 0 20px #C97A39;
+      animation: loadProgress 2s cubic-bezier(0.77, 0, 0.18, 1) forwards;
+    }
+
+    @keyframes loadProgress {
+      0% { width: 0%; }
+      100% { width: 100%; }
+    }
+
+    /* ----- Фиксированная шапка (только логотип и бургер) ----- */
+    .header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      z-index: 1000;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background-color: rgba(38, 47, 53, 0.7);
+      border-bottom: 1px solid rgba(201, 122, 57, 0.2);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #EAEBEB;
+      letter-spacing: -0.02em;
+    }
+    .logo span {
+      color: #C97A39;
+    }
+
+    /* Бургер-иконка */
+    .burger {
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      gap: 6px;
+      z-index: 1002;
+    }
+    .burger span {
+      width: 30px;
+      height: 2px;
+      background-color: #EAEBEB;
+      transition: 0.3s;
+    }
+    .burger.active span:nth-child(1) {
+      transform: rotate(45deg) translate(8px, 8px);
+    }
+    .burger.active span:nth-child(2) {
+      opacity: 0;
+    }
+    .burger.active span:nth-child(3) {
+      transform: rotate(-45deg) translate(8px, -8px);
+    }
+
+    /* Затемнение фона при открытом меню */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      z-index: 1001;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Боковое меню (справа) */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -320px;
+      width: 300px;
+      height: 100vh;
+      background-color: rgba(38, 47, 53, 0.95);
+      backdrop-filter: blur(16px);
+      z-index: 1002;
+      padding: 6rem 2rem 2rem;
+      transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      border-left: 1px solid rgba(201, 122, 57, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      box-shadow: -5px 0 30px rgba(0,0,0,0.5);
+    }
+    .sidebar.open {
+      right: 0;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .sidebar-nav a {
+      color: #EAEBEB;
+      text-decoration: none;
+      font-size: 1.6rem;
+      font-weight: 600;
+      transition: color 0.2s;
+      border-bottom: 1px solid transparent;
+    }
+    .sidebar-nav a:hover {
+      color: #C97A39;
+      border-bottom-color: #C97A39;
+    }
+
+    .sidebar-contacts {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      border-top: 1px solid rgba(201,122,57,0.3);
+      padding-top: 2rem;
+    }
+    .contact-line {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 1.1rem;
+    }
+    .contact-line i {
+      color: #C97A39;
+      width: 24px;
+      font-size: 1.3rem;
+    }
+    .contact-line a {
+      color: #EAEBEB;
+      text-decoration: none;
+      opacity: 0.9;
+      transition: opacity 0.2s;
+    }
+    .contact-line a:hover {
+      opacity: 1;
+      color: #C97A39;
+    }
+
+    .sidebar-button {
+      display: inline-block;
+      background: transparent;
+      border: 2px solid #C97A39;
+      border-radius: 40px;
+      padding: 1rem 2rem;
+      text-align: center;
+      color: #EAEBEB;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s;
+      margin-top: 1rem;
+    }
+    .sidebar-button:hover {
+      background: #C97A39;
+      color: #262F35;
+    }
+
+    /* ----- Параллакс контейнер (глубина + гироскоп) ----- */
+    .parallax-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      transform-style: preserve-3d;
+    }
+
+    .parallax-layer {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      will-change: transform;
+      transition: transform 0.2s ease-out; /* плавность для гироскопа */
+    }
+
+    .layer-1 {
+      background: radial-gradient(circle at 20% 30%, rgba(201,122,57,0.08) 0%, transparent 40%);
+      top: -10%;
+      left: -10%;
+      width: 120%;
+      height: 120%;
+    }
+
+    .layer-2 {
+      background: repeating-linear-gradient(45deg, transparent, transparent 30px, rgba(201,122,57,0.03) 30px, rgba(201,122,57,0.03) 60px);
+      top: 0;
+      left: 0;
+      width: 110%;
+      height: 110%;
+    }
+
+    .layer-3 {
+      background: radial-gradient(circle at 80% 70%, rgba(201,122,57,0.1) 0%, transparent 30%);
+      top: 10%;
+      left: 10%;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Плавающие фигуры */
+    .floating-shape {
+      position: absolute;
+      border: 1px solid rgba(201,122,57,0.2);
+      background: transparent;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      top: 20%;
+      left: -10%;
+      will-change: transform;
+    }
+    .floating-shape2 {
+      width: 500px;
+      height: 500px;
+      border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+      border: 1px solid rgba(201,122,57,0.15);
+      bottom: -20%;
+      right: -10%;
+      top: auto;
+      left: auto;
+    }
+
+    /* ----- Фиксированный Hero (фон) ----- */
+    .hero-fixed {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      background-color: #262F35;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      z-index: 1;
+      padding: 2rem;
+      pointer-events: none;
+    }
+
+    .hero-fixed h1 {
+      font-size: clamp(3rem, 15vw, 8rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #EAEBEB;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 40px rgba(201, 122, 57, 0.3);
+      line-height: 1;
+      animation: fadeIn 1.2s ease-out;
+    }
+
+    .hero-fixed p {
+      font-size: clamp(1.2rem, 5vw, 2rem);
+      font-weight: 300;
+      max-width: 800px;
+      opacity: 0.8;
+      color: #EAEBEB;
+      animation: fadeIn 1.2s ease-out 0.2s both;
+    }
+
+    .hero-fixed .accent {
+      color: #C97A39;
+      font-weight: 600;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ----- Секции (стек) ----- */
+    .sections-stack {
+      position: relative;
+      z-index: 10;
+      margin-top: 100vh;
+    }
+
+    .stack-section {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background-color: rgba(38, 47, 53, 0.65);
+      border-bottom: 1px solid rgba(201, 122, 57, 0.15);
+      color: #EAEBEB;
+      padding: 6rem 2rem 4rem;
+      transition: backdrop-filter 0.3s ease;
+    }
+
+    .stack-section:nth-child(odd) {
+      background-color: rgba(38, 47, 53, 0.75);
+    }
+
+    .section-content {
+      max-width: 1300px;
+      width: 100%;
+    }
+
+    .section-title {
+      font-size: clamp(2.5rem, 8vw, 5.5rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+      color: #EAEBEB;
+    }
+
+    .section-title span {
+      color: #C97A39;
+      display: block;
+      font-size: 0.5em;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin-top: 0.2rem;
+      opacity: 0.9;
+    }
+
+    .section-desc {
+      font-size: clamp(1.2rem, 4vw, 1.8rem);
+      font-weight: 300;
+      max-width: 800px;
+      margin-bottom: 2rem;
+      opacity: 0.85;
+      line-height: 1.4;
+    }
+
+    .section-label {
+      display: inline-block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #C97A39;
+      margin-bottom: 1rem;
+      border-left: 4px solid #C97A39;
+      padding-left: 1rem;
+    }
+
+    /* Сетка фич */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 2.5rem;
+      margin: 2rem 0;
+    }
+
+    .feature-item {
+      border-top: 2px solid rgba(201, 122, 57, 0.3);
+      padding-top: 1.5rem;
+      position: relative;
+    }
+    .feature-item::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 50px;
+      height: 2px;
+      background-color: #C97A39;
+      transform: translateY(-1px);
+    }
+
+    .feature-item h3 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.8rem;
+      color: #EAEBEB;
+    }
+
+    .feature-item p {
+      font-size: 1rem;
+      opacity: 0.7;
+      font-weight: 300;
+      line-height: 1.4;
+    }
+
+    .mechanics-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .mechanics-grid .feature-item {
+      border-top: none;
+      border-left: 2px solid rgba(201, 122, 57, 0.3);
+      padding-left: 1.5rem;
+      padding-top: 0;
+    }
+    .mechanics-grid .feature-item::before {
+      top: 0;
+      left: -2px;
+      width: 2px;
+      height: 40px;
+      background-color: #C97A39;
+    }
+
+    /* Цифры */
+    .stats-row {
+      display: flex;
+      gap: 3rem;
+      flex-wrap: wrap;
+      margin: 2rem 0;
+    }
+    .stat-item {
+      border-left: 3px solid #C97A39;
+      padding-left: 1.5rem;
+    }
+    .stat-number {
+      font-size: clamp(3rem, 8vw, 5rem);
+      font-weight: 800;
+      color: #C97A39;
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 1.2rem;
+      opacity: 0.8;
+    }
+
+    /* Кнопка */
+    .cta-button {
+      display: inline-block;
+      padding: 1rem 2.5rem;
+      background: transparent;
+      border: 2px solid #C97A39;
+      border-radius: 50px;
+      color: #EAEBEB;
+      font-weight: 600;
+      font-size: 1.2rem;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: all 0.3s ease;
+      margin-top: 2rem;
+    }
+    .cta-button:hover {
+      background: #C97A39;
+      color: #262F35;
+      transform: scale(1.05);
+      box-shadow: 0 0 30px #C97A39;
+    }
+
+    /* Контакты в секциях */
+    .contact-row {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin-top: 2rem;
+    }
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      font-size: 1.1rem;
+      color: #EAEBEB;
+      opacity: 0.8;
+    }
+    .contact-item i {
+      color: #C97A39;
+      font-size: 1.5rem;
+      width: 2rem;
+    }
+
+    /* Футер */
+    .footer {
+      background-color: #262F35;
+      padding: 2rem;
+      text-align: center;
+      border-top: 1px solid rgba(201,122,57,0.3);
+      color: #EAEBEB;
+      opacity: 0.8;
+      font-size: 0.9rem;
+    }
+
+    /* ----- Адаптация под мобильные ----- */
+    @media (max-width: 768px) {
+      .header {
+        padding: 0.8rem 1.5rem;
+      }
+
+      .sidebar {
+        width: 280px;
+        right: -280px;
+        padding: 5rem 1.5rem 2rem;
+      }
+
+      .stack-section {
+        padding: 5rem 1.5rem 3rem;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      .mechanics-grid {
+        grid-template-columns: 1fr;
+      }
+      .mechanics-grid .feature-item {
+        border-left: none;
+        border-top: 2px solid rgba(201, 122, 57, 0.3);
+        padding-left: 0;
+        padding-top: 1.5rem;
+      }
+      .mechanics-grid .feature-item::before {
+        left: 0;
+        top: -2px;
+        width: 50px;
+        height: 2px;
+      }
+
+      .stats-row {
+        flex-direction: column;
+        gap: 1.5rem;
+      }
+
+      .contact-row {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .section-title {
+        font-size: clamp(2rem, 10vw, 3.5rem);
+      }
+
+      .section-desc {
+        font-size: 1rem;
+      }
+
+      .feature-item h3 {
+        font-size: 1.5rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero-fixed h1 {
+        font-size: 3rem;
+      }
+      .hero-fixed p {
+        font-size: 1.2rem;
+      }
+      .section-title {
+        font-size: 2rem;
+      }
+    }
+
+    /* Плавный скролл */
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 70px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Прелоадер -->
+  <div id="preloader">
+    <div class="preloader-content">
+      <div class="preloader-title">Crypting Exchange</div>
+      <div class="progress-bar">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Параллакс контейнер (глубина + гироскоп) -->
+  <div class="parallax-container">
+    <div class="parallax-layer layer-1" id="parallax1"></div>
+    <div class="parallax-layer layer-2" id="parallax2"></div>
+    <div class="parallax-layer layer-3" id="parallax3"></div>
+    <div class="floating-shape" id="shape1"></div>
+    <div class="floating-shape floating-shape2" id="shape2"></div>
+  </div>
+
+  <!-- Шапка (логотип + бургер) -->
+  <header class="header">
+    <div class="logo">Crypting <span>Exchange</span></div>
+    <div class="burger" id="burger">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </header>
+
+  <!-- Затемнение фона -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Боковое меню (сбоку) -->
+  <div class="sidebar" id="sidebar">
+    <nav class="sidebar-nav">
+      <a href="#about" onclick="closeMenu()">О нас</a>
+      <a href="#how" onclick="closeMenu()">Как работает</a>
+      <a href="#stats" onclick="closeMenu()">Факты</a>
+      <a href="#contact" onclick="closeMenu()">Контакты</a>
+    </nav>
+    <div class="sidebar-contacts">
+      <div class="contact-line">
+        <i class="fab fa-telegram"></i>
+        <a href="https://t.me/Crypting_Exchange_bot" target="_blank" rel="noopener">@Crypting_Exchange_bot</a>
+      </div>
+      <div class="contact-line">
+        <i class="fas fa-paper-plane"></i>
+        <a href="https://t.me/Crypting_Exch" target="_blank" rel="noopener">@Crypting_Exch</a>
+      </div>
+      <div class="contact-line">
+        <i class="fas fa-user"></i>
+        <a href="https://t.me/usdadddy" target="_blank" rel="noopener">@usdadddy</a>
+      </div>
+      <a href="https://t.me/Crypting_Exchange_bot" class="sidebar-button" target="_blank" rel="noopener">Перейти в бота</a>
+    </div>
+  </div>
+
+  <!-- Фиксированный Hero (фон) -->
+  <div class="hero-fixed">
+    <h1>Crypting Exchange</h1>
+    <p>Обмен <span class="accent">USDT</span> на фиат и обратно<br>с человеческим лицом</p>
+  </div>
+
+  <!-- Секции (стек) -->
+  <div class="sections-stack">
+    <!-- Секция 1: О нас -->
+    <section class="stack-section" id="about">
+      <div class="section-content">
+        <div class="section-label">01 — Философия</div>
+        <h2 class="section-title">Ничего лишнего.<br><span>Только обмен.</span></h2>
+        <p class="section-desc">Мы убрали всё, что мешает. Никаких верификаций, лимитов и скрытых комиссий. Только быстрый и честный обмен USDT на рубли, доллары и евро.</p>
+        <div class="features-grid">
+          <div class="feature-item">
+            <h3>Скорость</h3>
+            <p>Среднее время сделки — 90 секунд. Автоматизация без участия человека.</p>
+          </div>
+          <div class="feature-item">
+            <h3>Приватно</h3>
+            <p>Мы не храним данные. Никаких паспортов и селфи.</p>
+          </div>
+          <div class="feature-item">
+            <h3>Любые суммы</h3>
+            <p>От 10 USDT до неограниченных. Фиксируем курс под ваш ордер.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция 2: Как работает (с особенными декоративными полосками) -->
+    <section class="stack-section" id="how">
+      <div class="section-content">
+        <div class="section-label">02 — Механика</div>
+        <h2 class="section-title">Три шага<br><span>к фиату</span></h2>
+        <div class="features-grid mechanics-grid">
+          <div class="feature-item">
+            <h3>1. Заявка</h3>
+            <p>В боте указываете сумму и направление. Курс фиксируется мгновенно.</p>
+          </div>
+          <div class="feature-item">
+            <h3>2. Перевод</h3>
+            <p>Отправляете USDT на указанный адрес (TRC20, ERC20, BEP20).</p>
+          </div>
+          <div class="feature-item">
+            <h3>3. Получение</h3>
+            <p>Деньги приходят на карту или наличными. Обратный обмен аналогичен.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция 3: Факты / Цифры -->
+    <section class="stack-section" id="stats">
+      <div class="section-content">
+        <div class="section-label">03 — Сухие цифры</div>
+        <h2 class="section-title">Без воды<br><span>только факты</span></h2>
+        <div class="stats-row">
+          <div class="stat-item">
+            <div class="stat-number">>1500</div>
+            <div class="stat-label">обменов в месяц</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">0%</div>
+            <div class="stat-label">комиссия за ввод/вывод</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">24/7</div>
+            <div class="stat-label">поддержка в чате</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция 4: Контакты -->
+    <section class="stack-section" id="contact">
+      <div class="section-content">
+        <div class="section-label">04 — Связь</div>
+        <h2 class="section-title">Всегда на связи<br><span>пишите</span></h2>
+        <p class="section-desc">Напишите нам — и через минуту у вас будут USDT или рубли.</p>
+        <a href="https://t.me/CryptIng_Exchange_bot" class="cta-button" target="_blank" rel="noopener"><i class="fab fa-telegram" style="margin-right: 0.5rem;"></i> Перейти в бота</a>
+        <div class="contact-row">
+          <div class="contact-item"><i class="far fa-envelope"></i> support@crypting.exchange</div>
+          <div class="contact-item"><i class="fab fa-telegram"></i> @Crypting_Exch</div>
+          <div class="contact-item"><i class="fas fa-user"></i> @usdadddy</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Футер -->
+  <footer class="footer">
+    <p>© 2025 Crypting Exchange — серьёзный подход к обмену</p>
+    <p style="margin-top: 0.5rem;">USDT (TRC20, ERC20, BEP20) ↔ RUB, USD, EUR</p>
+  </footer>
+
+  <script>
+    // Прелоадер
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const preloader = document.getElementById('preloader');
+        preloader.classList.add('hidden');
+        setTimeout(() => {
+          preloader.style.display = 'none';
+        }, 600);
+      }, 2000);
+    });
+
+    // Элементы меню
+    const burger = document.getElementById('burger');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+
+    function openMenu() {
+      sidebar.classList.add('open');
+      overlay.classList.add('active');
+      burger.classList.add('active');
+    }
+
+    function closeMenu() {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('active');
+      burger.classList.remove('active');
+    }
+
+    burger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (sidebar.classList.contains('open')) {
+        closeMenu();
+      } else {
+        openMenu();
+      }
+    });
+
+    overlay.addEventListener('click', closeMenu);
+
+    document.querySelectorAll('.sidebar-nav a').forEach(link => {
+      link.addEventListener('click', closeMenu);
+    });
+
+    // Элементы параллакса
+    const parallax1 = document.getElementById('parallax1');
+    const parallax2 = document.getElementById('parallax2');
+    const parallax3 = document.getElementById('parallax3');
+    const shape1 = document.getElementById('shape1');
+    const shape2 = document.getElementById('shape2');
+
+    // Обычный параллакс при скролле
+    window.addEventListener('scroll', () => {
+      const scrollY = window.scrollY;
+      if (parallax1) parallax1.style.transform = `translateY(${scrollY * 0.1}px)`;
+      if (parallax2) parallax2.style.transform = `translateY(${scrollY * 0.2}px)`;
+      if (parallax3) parallax3.style.transform = `translateY(${scrollY * 0.3}px)`;
+      if (shape1) shape1.style.transform = `translateY(${scrollY * 0.15}px) translateX(${scrollY * 0.05}px)`;
+      if (shape2) shape2.style.transform = `translateY(${scrollY * -0.1}px) translateX(${scrollY * -0.03}px)`;
+
+      // Прозрачность hero
+      const hero = document.querySelector('.hero-fixed');
+      const maxScroll = document.querySelector('.sections-stack').offsetHeight;
+      let opacity = 1 - (scrollY / maxScroll) * 1.2;
+      if (opacity < 0.3) opacity = 0.3;
+      hero.style.opacity = opacity;
+    });
+
+    // Гироскопический параллакс (для мобильных)
+    if (window.DeviceOrientationEvent) {
+      window.addEventListener('deviceorientation', (event) => {
+        // beta: наклон вперёд-назад (-180..180), gamma: наклон влево-вправо (-90..90)
+        let beta = event.beta; // вертикальный наклон
+        let gamma = event.gamma; // горизонтальный наклон
+
+        // Нормализуем значения, чтобы смещение было плавным
+        // Ограничим диапазон, чтобы не уезжало слишком далеко
+        if (beta > 30) beta = 30;
+        if (beta < -30) beta = -30;
+        if (gamma > 30) gamma = 30;
+        if (gamma < -30) gamma = -30;
+
+        // Преобразуем углы в пиксельные смещения (максимум ±30px)
+        const moveX = gamma * 1.5; // горизонталь
+        const moveY = beta * 1.2;  // вертикаль
+
+        // Применяем к параллакс-слоям с разной чувствительностью
+        if (parallax1) {
+          parallax1.style.transform = `translate(${moveX * 0.2}px, ${moveY * 0.2}px) translateY(${window.scrollY * 0.1}px)`;
+        }
+        if (parallax2) {
+          parallax2.style.transform = `translate(${moveX * 0.4}px, ${moveY * 0.3}px) translateY(${window.scrollY * 0.2}px)`;
+        }
+        if (parallax3) {
+          parallax3.style.transform = `translate(${moveX * 0.6}px, ${moveY * 0.4}px) translateY(${window.scrollY * 0.3}px)`;
+        }
+        if (shape1) {
+          shape1.style.transform = `translate(${moveX * 0.8}px, ${moveY * 0.6}px) translateY(${window.scrollY * 0.15}px) translateX(${window.scrollY * 0.05}px)`;
+        }
+        if (shape2) {
+          shape2.style.transform = `translate(${moveX * -0.5}px, ${moveY * -0.3}px) translateY(${window.scrollY * -0.1}px) translateX(${window.scrollY * -0.03}px)`;
+        }
+      });
+    }
+
+    // Коррекция якорей с учетом шапки
+    if (window.location.hash) {
+      setTimeout(() => {
+        const id = window.location.hash.substring(1);
+        const element = document.getElementById(id);
+        if (element) {
+          window.scrollTo({
+            top: element.offsetTop - 70,
+            behavior: 'smooth'
+          });
+        }
+      }, 500);
+    }
+  </script>
+</body>
+</html>
